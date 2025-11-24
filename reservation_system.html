@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจองโต๊ะอาหาร 40 โต๊ะ</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons for modern UI -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom styles for clean, light theme */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7; /* Light off-white background */
+            color: #333; /* Dark text for contrast */
+        }
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #eaeaea; } /* Light track */
+        ::-webkit-scrollbar-thumb { background: #d97706; border-radius: 4px; } /* Gold thumb */
+        ::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
+
+        .luxury-card {
+            background-color: #ffffff; /* White background for card */
+            border: 1px solid #e5e5e5;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); /* Soft shadow */
+            transition: all 0.3s ease-in-out;
+            transform-style: preserve-3d;
+        }
+
+        .table-icon {
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94); /* Smooth transition */
+            transform-origin: center;
+        }
+
+        .table-icon:hover {
+            transform: scale(1.05) translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1), 0 0 10px rgba(217, 119, 6, 0.4);
+        }
+
+        /* Animation for Modal Entry */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-content {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        /* Styling for the Reset Button */
+        .reset-button {
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .reset-button:hover {
+            background-color: #dc2626; /* red-600 */
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <header class="text-center mb-10 pt-4">
+        <h1 class="text-4xl md:text-5xl font-extrabold text-gray-900 tracking-wider transition duration-500 hover:scale-[1.01]">
+            RESERVE
+        </h1>
+        <p class="mt-2 text-sm text-gray-600">
+            ระบบจองโต๊ะ (40 โต๊ะ) - สถานะการจองถูกบันทึกในเบราว์เซอร์นี้เท่านั้น
+        </p>
+    </header>
+
+    <!-- Table Grid and Main Content -->
+    <main class="max-w-7xl mx-auto p-4 luxury-card rounded-2xl">
+        <div class="flex justify-between items-center mb-6 border-b border-amber-500/50 pb-3">
+             <h2 class="text-2xl font-semibold text-gray-800">
+                ผังร้านอาหาร (40 โต๊ะ)
+            </h2>
+            <button onclick="resetReservations()" class="reset-button px-4 py-2 bg-red-500 rounded-lg text-white font-semibold shadow-md flex items-center text-sm">
+                <i data-lucide="rotate-ccw" class="w-4 h-4 mr-2"></i>
+                รีเซ็ตการจองทั้งหมด
+            </button>
+        </div>
+       
+        <!-- Grid layout: 2 คอลัมน์ (mobile), 4 (sm), 6 (lg), 8 (xl) -->
+        <div id="table-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4 p-4">
+            <!-- Table Icons will be rendered here by JavaScript -->
+        </div>
+    </main>
+
+    <!-- Modal for Reservation -->
+    <div id="booking-modal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm hidden items-center justify-center p-4 z-50 transition-opacity duration-300 opacity-0">
+        <div class="modal-content luxury-card w-full max-w-md p-6 rounded-2xl shadow-2xl transition-all duration-300 transform scale-95">
+            <div class="flex justify-between items-center mb-5 border-b border-amber-500/50 pb-3">
+                <h3 id="modal-title" class="text-2xl font-bold text-amber-600">จองโต๊ะ</h3>
+                <button onclick="closeBookingModal()" class="text-gray-500 hover:text-gray-800 transition duration-200">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <form id="reservation-form">
+                <input type="hidden" id="selected-table-id">
+                
+                <div class="mb-4">
+                    <label for="guest-count" class="block text-sm font-medium text-gray-700 mb-1">จำนวนคน</label>
+                    <input type="number" id="guest-count" required min="1" max="6" class="w-full p-3 rounded-lg bg-gray-100 text-gray-900 border border-gray-300 focus:ring-amber-500 focus:border-amber-500 transition duration-150" placeholder="1 - 6 คน">
+                </div>
+                
+                <div class="mb-4">
+                    <label for="reservation-date" class="block text-sm font-medium text-gray-700 mb-1">วันที่จอง</label>
+                    <input type="date" id="reservation-date" required class="w-full p-3 rounded-lg bg-gray-100 text-gray-900 border border-gray-300 focus:ring-amber-500 focus:border-amber-500 transition duration-150">
+                </div>
+                
+                <div class="mb-6">
+                    <label for="reservation-time" class="block text-sm font-medium text-gray-700 mb-1">เวลาจอง</label>
+                    <input type="time" id="reservation-time" required class="w-full p-3 rounded-lg bg-gray-100 text-gray-900 border border-gray-300 focus:ring-amber-500 focus:border-amber-500 transition duration-150">
+                </div>
+                
+                <button type="submit" class="w-full py-3 rounded-lg font-semibold text-lg text-white bg-amber-600 hover:bg-amber-500 transition duration-300 shadow-md hover:shadow-lg hover:shadow-amber-500/30">
+                    ยืนยันการจอง
+                </button>
+            </form>
+
+            <div id="modal-message" class="mt-4 text-center text-red-500 hidden"></div>
+        </div>
+    </div>
+
+    <!-- Main JavaScript Logic -->
+    <script type="text/javascript">
+        const tableGrid = document.getElementById('table-grid');
+        const modal = document.getElementById('booking-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const selectedTableIdInput = document.getElementById('selected-table-id');
+        const reservationForm = document.getElementById('reservation-form');
+        const modalMessage = document.getElementById('modal-message');
+
+        // *** จำนวนโต๊ะ 40 ***
+        const NUM_TABLES = 40;
+        const STORAGE_KEY = 'local_reservations';
+        let reservations = []; // Array of reservation objects
+
+        // --- Local Storage Functions ---
+        function loadReservations() {
+            try {
+                const data = localStorage.getItem(STORAGE_KEY);
+                if (data) {
+                    reservations = JSON.parse(data);
+                } else {
+                    reservations = [];
+                }
+            } catch (error) {
+                console.error("Error loading local storage:", error);
+                reservations = [];
+            }
+        }
+
+        function saveReservations() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(reservations));
+        }
+
+        // --- Utility & Modal Functions ---
+        function showModal(tableId, tableName, reservation) {
+            const isBooked = !!reservation;
+
+            if (isBooked) {
+                modalTitle.textContent = 'โต๊ะถูกจองแล้ว';
+                modalMessage.innerHTML = `
+                    <p class="text-lg font-bold text-red-500">โต๊ะ ${tableId.split('_')[1]} ถูกจองแล้ว</p>
+                    <p class="text-sm mt-2 text-gray-600">วันที่: <span class="text-amber-600">${reservation.date}</span></p>
+                    <p class="text-sm">เวลา: <span class="text-amber-600">${reservation.time}</span></p>
+                    <p class="text-sm">จำนวนคน: <span class="text-amber-600">${reservation.guests}</span></p>
+                `;
+                modalMessage.classList.remove('hidden', 'text-red-400');
+                modalMessage.classList.add('text-gray-800'); // Changed text color for light theme
+                reservationForm.style.display = 'none';
+
+                // Optional: Button to unbook locally for testing
+                modalMessage.insertAdjacentHTML('beforeend', `
+                    <button onclick="unbookTableLocally('${tableId}')" class="mt-4 px-3 py-1 bg-red-400 hover:bg-red-500 rounded-lg text-xs text-white">
+                        ยกเลิกการจองนี้
+                    </button>
+                `);
+
+            } else {
+                modalTitle.textContent = `จอง ${tableName}`;
+                selectedTableIdInput.value = tableId;
+                
+                modalMessage.classList.add('hidden');
+                reservationForm.style.display = 'block';
+                reservationForm.reset();
+
+                // Set min date to today
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('reservation-date').min = today;
+            }
+
+            modal.classList.remove('hidden', 'opacity-0');
+            modal.classList.add('flex', 'opacity-100');
+        }
+
+        window.closeBookingModal = function() {
+            modal.classList.remove('flex', 'opacity-100');
+            modal.classList.add('hidden', 'opacity-0');
+        }
+
+        // --- Table Rendering Logic ---
+        function renderTables() {
+            tableGrid.innerHTML = ''; // Clear existing
+            
+            for (let i = 1; i <= NUM_TABLES; i++) {
+                const tableId = `table_${i}`;
+                const reservation = reservations.find(r => r.id === tableId);
+                const isBooked = !!reservation;
+
+                // Determine styling based on status
+                const baseClass = 'table-icon luxury-card flex flex-col items-center justify-center p-4 rounded-xl transition duration-300 transform shadow-md';
+                let colorClass, statusText, statusDetail, iconColorClass, ringColorClass, statusTextColorClass;
+                
+                if (isBooked) {
+                    // Booked: Light Red background, Dark Red border
+                    colorClass = 'bg-red-100/70 border-red-400 hover:bg-red-200/80';
+                    iconColorClass = 'text-red-600';
+                    ringColorClass = 'ring-red-500';
+                    statusTextColorClass = 'text-red-600';
+                    statusText = 'จองแล้ว';
+                    statusDetail = `เวลา: ${reservation.time}`;
+                } else {
+                    // Available: Light Gray background, Amber accent
+                    colorClass = 'bg-gray-100/70 border-amber-400 hover:bg-amber-100/70';
+                    iconColorClass = 'text-amber-600';
+                    ringColorClass = 'ring-amber-500';
+                    statusTextColorClass = 'text-green-600';
+                    statusText = 'ว่าง';
+                    statusDetail = 'พร้อมจอง';
+                }
+
+                const tableHtml = `
+                    <div id="${tableId}" data-table-id="${tableId}" data-is-booked="${isBooked}"
+                         class="${baseClass} ${colorClass}"
+                         onclick="handleTableClick('${tableId}', 'โต๊ะ ${i}')">
+                        
+                        <!-- Table Icon -->
+                        <div class="mb-2 w-12 h-12 flex items-center justify-center rounded-full ${isBooked ? 'bg-red-200/50' : 'bg-amber-200/50'} ring-2 ${ringColorClass} transition duration-300">
+                            <i data-lucide="square" class="w-8 h-8 ${iconColorClass}"></i>
+                        </div>
+                        
+                        <span class="text-lg font-bold text-gray-800">โต๊ะ ${i}</span>
+                        <span class="text-sm font-medium mt-1 ${statusTextColorClass}">${statusText}</span>
+                        <span class="text-xs text-gray-500">${statusDetail}</span>
+                    </div>
+                `;
+                tableGrid.insertAdjacentHTML('beforeend', tableHtml);
+            }
+            // Re-render lucide icons after injecting HTML
+            lucide.createIcons();
+        }
+
+        window.handleTableClick = function(tableId, tableName) {
+            const reservation = reservations.find(r => r.id === tableId);
+            showModal(tableId, tableName, reservation);
+        };
+
+        // --- Reservation Submission Logic ---
+        reservationForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const tableId = selectedTableIdInput.value;
+            const guestCount = document.getElementById('guest-count').value;
+            const resDate = document.getElementById('reservation-date').value;
+            const resTime = document.getElementById('reservation-time').value;
+            
+            // Note: HTML 'max' attribute handles the client-side validation for 6 guests.
+            if (!tableId || !guestCount || !resDate || !resTime) {
+                modalMessage.textContent = 'กรุณากรอกข้อมูลให้ครบถ้วน';
+                modalMessage.classList.remove('hidden');
+                return;
+            }
+
+            // Check if already booked (precaution)
+            if (reservations.find(r => r.id === tableId)) {
+                modalMessage.textContent = 'โต๊ะนี้ถูกจองไปแล้วในระหว่างที่คุณกำลังกรอกข้อมูล!';
+                modalMessage.classList.remove('hidden');
+                return;
+            }
+
+            const newReservation = {
+                id: tableId,
+                date: resDate,
+                time: resTime,
+                guests: parseInt(guestCount, 10),
+                timestamp: new Date().toISOString()
+            };
+
+            // Add to local array and save
+            reservations.push(newReservation);
+            saveReservations();
+            
+            // Update UI
+            renderTables();
+
+            // Show success message in modal
+            modalTitle.textContent = 'จองสำเร็จ!';
+            modalMessage.textContent = `คุณได้จองโต๊ะ ${tableId.split('_')[1]} สำเร็จแล้ว สำหรับ ${guestCount} ท่าน ในวันที่ ${resDate} เวลา ${resTime}`;
+            modalMessage.classList.remove('hidden');
+            reservationForm.style.display = 'none';
+
+            // Give user time to see success before closing
+            setTimeout(closeBookingModal, 2000);
+        });
+
+        // --- Management Functions ---
+        window.resetReservations = function() {
+             // Replaced confirm() with custom modal logic for compliance
+            const customConfirm = document.createElement('div');
+            customConfirm.className = 'fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center p-4 z-[9999]';
+            customConfirm.innerHTML = `
+                <div class="luxury-card w-full max-w-sm p-6 rounded-2xl shadow-2xl transition-all duration-300">
+                    <p class="text-xl font-bold text-red-600 mb-4">ยืนยันการรีเซ็ต</p>
+                    <p class="text-gray-700 mb-6">คุณแน่ใจหรือไม่ว่าต้องการล้างข้อมูลการจองทั้งหมดในเบราว์เซอร์นี้? ข้อมูลจะหายไปทันที</p>
+                    <div class="flex justify-end space-x-3">
+                        <button id="cancel-reset" class="px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded-lg text-gray-800">ยกเลิก</button>
+                        <button id="confirm-reset" class="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-white font-semibold">ยืนยันการล้างข้อมูล</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(customConfirm);
+
+            document.getElementById('cancel-reset').onclick = () => document.body.removeChild(customConfirm);
+            document.getElementById('confirm-reset').onclick = () => {
+                localStorage.removeItem(STORAGE_KEY);
+                loadReservations();
+                renderTables();
+                document.body.removeChild(customConfirm);
+                // Simple success message
+                const successMsg = document.createElement('div');
+                successMsg.className = 'fixed top-4 right-4 bg-green-600 text-white p-3 rounded-lg shadow-xl animate-bounce';
+                successMsg.textContent = 'รีเซ็ตการจองทั้งหมดเรียบร้อยแล้ว!';
+                document.body.appendChild(successMsg);
+                setTimeout(() => document.body.removeChild(successMsg), 1500);
+            };
+        };
+
+        window.unbookTableLocally = function(tableId) {
+            reservations = reservations.filter(r => r.id !== tableId);
+            saveReservations();
+            renderTables();
+            closeBookingModal();
+        };
+
+        // Initialize on load
+        window.onload = function() {
+            loadReservations();
+            renderTables();
+        };
+    </script>
+</body>
+</html>
